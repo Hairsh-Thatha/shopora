@@ -5,6 +5,7 @@ import java.util.Arrays;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,8 +22,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
-import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -30,11 +29,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class AuthSecurityConfig {
-    private static final RequestMatcher PUBLIC_API_MATCHER = new OrRequestMatcher(
-        new AntPathRequestMatcher("/api/v1/auth/**"),
-        new AntPathRequestMatcher("/api/v1/health"),
-        new AntPathRequestMatcher("/actuator/health")
-    );
+    private static final RequestMatcher PUBLIC_API_MATCHER = AuthSecurityConfig::isPublicApiRequest;
     private static final DefaultBearerTokenResolver DEFAULT_BEARER_TOKEN_RESOLVER = new DefaultBearerTokenResolver();
 
     @Bean
@@ -47,10 +42,20 @@ public class AuthSecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(PUBLIC_API_MATCHER).permitAll()
                 .anyRequest().authenticated())
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.bearerTokenResolver(request ->
-                PUBLIC_API_MATCHER.matches(request) ? null : DEFAULT_BEARER_TOKEN_RESOLVER.resolve(request)
-            )));
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .bearerTokenResolver(request -> PUBLIC_API_MATCHER.matches(request)
+                    ? null
+                    : DEFAULT_BEARER_TOKEN_RESOLVER.resolve(request))
+                .jwt(Customizer.withDefaults()));
         return http.build();
+    }
+
+    private static boolean isPublicApiRequest(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        return path.equals("/api/v1/auth")
+            || path.startsWith("/api/v1/auth/")
+            || path.equals("/api/v1/health")
+            || path.equals("/actuator/health");
     }
 
     @Bean
