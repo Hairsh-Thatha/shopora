@@ -30,7 +30,7 @@
           </button>
           <button type="button" aria-label="Open shopping bag" class="bag-action header-action-pill" @click="bagOpen = true">
             <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5.5 8.5h13l1 12h-15l1-12Z" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke-linecap="round"/></svg>
-            <span class="hidden sm:inline">Bag</span><span class="bag-count">{{ cartCount }}</span>
+            <span class="hidden sm:inline">Bag</span><span v-if="cartCount > 0" class="bag-count">{{ cartCount }}</span>
           </button>
         </div>
       </div>
@@ -84,7 +84,9 @@
       <div class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <article v-for="(product, index) in visibleProducts" :key="product.name" class="group overflow-hidden rounded-2xl border border-stone-200 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-stone-900/5">
           <div class="relative flex h-56 items-center justify-center overflow-hidden" :class="productColors[index % productColors.length]">
-            <span class="absolute -bottom-10 h-40 w-40 rounded-full bg-white/45 transition duration-500 group-hover:scale-125"></span><span class="relative text-7xl drop-shadow-sm transition duration-300 group-hover:-translate-y-1" aria-hidden="true">{{ product.icon }}</span>
+            <span class="absolute -bottom-10 h-40 w-40 rounded-full bg-white/45 transition duration-500 group-hover:scale-125"></span>
+            <span class="relative text-7xl drop-shadow-sm" aria-hidden="true">{{ product.icon }}</span>
+            <img :src="product.image" :alt="product.name" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" @error="hideFailedImage">
             <span class="absolute left-4 top-4 rounded-full bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-stone-700">New season</span>
           </div>
           <div class="p-5 sm:p-6">
@@ -123,7 +125,7 @@
             <div class="mb-2 flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-[0.15em] text-stone-400">Matching products</p><span class="text-xs text-stone-400">{{ searchResults.length }} {{ searchResults.length === 1 ? 'result' : 'results' }}</span></div>
             <div v-if="searchResults.length" class="space-y-1">
               <button v-for="(product, index) in searchResults" :key="product.name" type="button" class="search-result" @click="openSearchResult(product)">
-                <span class="search-result-art" :class="productColors[index % productColors.length]">{{ product.icon }}</span>
+                <span class="search-result-art relative overflow-hidden" :class="productColors[index % productColors.length]"><span aria-hidden="true">{{ product.icon }}</span><img :src="product.image" :alt="''" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" @error="hideFailedImage"></span>
                 <span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold text-stone-900">{{ product.name }}</span><span class="mt-1 block text-xs text-stone-500">{{ product.category }} collection</span></span>
                 <span class="shrink-0 text-right"><span class="block text-sm font-bold">₹{{ product.price }}</span><span class="text-[10px] font-semibold text-rose-700">View →</span></span>
               </button>
@@ -219,7 +221,7 @@
     <div v-if="bagOpen" class="fixed inset-0 z-40 flex justify-end bg-stone-950/45 backdrop-blur-sm" @click.self="bagOpen = false">
       <section class="flex h-[100dvh] w-full max-w-md flex-col bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl shadow-stone-950/20 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="bag-title">
         <div class="flex items-center justify-between border-b border-stone-200 pb-5">
-          <div><p class="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-700">Your picks</p><h2 id="bag-title" class="mt-1 text-xl font-black">Shopping bag <span class="text-stone-400">({{ cartCount }})</span></h2></div>
+          <div><p class="text-[10px] font-bold uppercase tracking-[0.18em] text-rose-700">Your picks</p><h2 id="bag-title" class="mt-1 text-xl font-black">Shopping bag <span v-if="cartCount > 0" class="text-stone-400">({{ cartCount }})</span></h2></div>
           <button type="button" aria-label="Close shopping bag" title="Close" class="popup-close" @click="bagOpen = false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
         </div>
         <div v-if="!cartItems.length" class="flex flex-1 flex-col items-center justify-center text-center">
@@ -335,41 +337,61 @@ onMounted(() => {
   sessionReady.value = true
 })
 
-type CatalogProduct = { name: string; price: number; icon: string; category: CategoryName }
+type CatalogProduct = { name: string; price: number; icon: string; image: string; category: CategoryName }
 type SizeOption = { label: string; us?: string; uk?: string; measure?: string }
 const products: Record<CategoryName, { name: string; price: number; icon: string }[]> = {
   Women: [
     { name: 'Everyday cotton kurta', price: 899, icon: '✿' },
     { name: 'Relaxed fit shirt', price: 1199, icon: '◈' },
     { name: 'Printed weekend dress', price: 1499, icon: '✧' },
+    { name: 'Linen blend wide-leg trousers', price: 1399, icon: '⌁' },
+    { name: 'Ribbed everyday tee', price: 649, icon: '✦' },
+    { name: 'Lightweight layer cardigan', price: 1699, icon: '♡' },
   ],
   Men: [
     { name: 'Classic cotton shirt', price: 999, icon: '◈' },
     { name: 'Everyday crew tee', price: 599, icon: '✦' },
     { name: 'Straight fit denim', price: 1599, icon: '⌁' },
+    { name: 'Textured polo shirt', price: 899, icon: '✧' },
+    { name: 'Relaxed jogger pants', price: 1299, icon: '☼' },
+    { name: 'Casual overshirt jacket', price: 1899, icon: '◈' },
   ],
   Kids: [
     { name: 'Playday graphic tee', price: 449, icon: '☼' },
     { name: 'Soft cotton set', price: 799, icon: '♡' },
     { name: 'Weekend printed dress', price: 899, icon: '✿' },
+    { name: 'Adventure cargo shorts', price: 549, icon: '⌁' },
+    { name: 'Cozy zip-up hoodie', price: 999, icon: '✦' },
+    { name: 'Everyday denim dungarees', price: 1099, icon: '◈' },
   ],
   Baby: [
     { name: 'Gentle cotton romper', price: 499, icon: '♡' },
     { name: 'Newborn essentials set', price: 999, icon: '☼' },
     { name: 'Soft knit cardigan', price: 699, icon: '✧' },
+    { name: 'Cloud-soft sleepsuit', price: 599, icon: '✿' },
+    { name: 'Little days bib set', price: 349, icon: '◈' },
+    { name: 'Warm cotton leggings', price: 399, icon: '⌁' },
   ],
   Footwear: [
     { name: 'Everyday comfort sneakers', price: 1799, icon: '⌁' },
     { name: 'Easy walk sandals', price: 899, icon: '◈' },
     { name: 'Classic slip-ons', price: 1299, icon: '✦' },
+    { name: 'Lightweight running shoes', price: 2199, icon: '☼' },
+    { name: 'Soft strap flats', price: 1099, icon: '✿' },
+    { name: 'Kids playtime sneakers', price: 999, icon: '♡' },
   ],
   Accessories: [
     { name: 'Canvas everyday tote', price: 699, icon: '✧' },
     { name: 'Minimal watch', price: 1499, icon: '◈' },
     { name: 'Cotton cap', price: 399, icon: '☼' },
+    { name: 'Woven crossbody bag', price: 1199, icon: '♡' },
+    { name: 'Everyday printed scarf', price: 499, icon: '✿' },
+    { name: 'Classic leather-look belt', price: 599, icon: '⌁' },
   ],
 }
 const productColors = ['bg-rose-100', 'bg-amber-100', 'bg-stone-100']
+const productImagePath = (category: CategoryName, productName: string) =>
+  `/products/${category.toLowerCase()}/${productName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`
 const womenSizes: SizeOption[] = [
   { label: 'XS', us: '0–2', uk: '4–6' }, { label: 'S', us: '4–6', uk: '8–10' },
   { label: 'M', us: '8–10', uk: '12–14' }, { label: 'L', us: '12–14', uk: '16–18' },
@@ -410,7 +432,11 @@ const babyChart = [
   { age: '18–24M', cm: '86–92', inches: '34–36' },
 ]
 const allProducts = Object.entries(products).flatMap(([category, items]) =>
-  items.map(product => ({ ...product, category: category as CategoryName })),
+  items.map(product => ({
+    ...product,
+    image: productImagePath(category as CategoryName, product.name),
+    category: category as CategoryName,
+  })),
 )
 const visibleProducts = computed(() => showArrivals.value
   ? allProducts.slice(0, 6)
@@ -451,6 +477,11 @@ async function showNewArrivals() {
 function closeCatalog() {
   selectedCategory.value = null
   showArrivals.value = false
+}
+
+function hideFailedImage(event: Event) {
+  const image = event.currentTarget
+  if (image instanceof HTMLImageElement) image.hidden = true
 }
 
 function openSizeSelector(product: CatalogProduct) {
